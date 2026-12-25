@@ -1,45 +1,38 @@
-# Deploy on Render
+# Deploy on Render Free
 
-The repository's `render.yaml` is a minimal Render Blueprint for the
-Ultron API server. It builds `deploy/docker/Dockerfile`, binds the server to
-Render's default web-service port (`10000`), and uses OpenAI's `gpt-4o-mini`
-through the cloud engine.
+This Blueprint deploys Ultron's mobile web app and API to Render's Free web
+service. It uses Gemini 3.5 Flash-Lite through Google's Gemini API Free Tier.
+Render says a payment method is not required for a Free service. Google AI
+Studio's free API access is account-eligible and subject to its own quotas.
 
 ## Create the service
 
-1. Open Render's **New Blueprint Instance** flow and select your Ultron
-   fork.
-2. Provide `OPENAI_API_KEY` when Render asks for the Blueprint secret.
-3. Apply the Blueprint and wait for `/health` to become healthy.
-4. Retrieve the generated `OPENJARVIS_API_KEY` from the Render dashboard and
-   send it as `Authorization: Bearer <key>` with API requests.
+1. Create a Render account and choose **New → Blueprint**.
+2. Select a GitHub repository containing this version of OpenUltron and
+   `render.yaml`.
+3. Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey).
+   Keep the key private.
+4. Enter the key as `GEMINI_API_KEY` when Render asks for the Blueprint secret.
+5. Apply the Blueprint and wait for `/health` to become healthy.
+6. Open the service's public URL followed by `/ultron` on your iPhone.
+7. In Ultron Settings, enter the generated `OPENJARVIS_API_KEY` from the
+   Render dashboard.
 
-The Blueprint pins both the `PORT` environment variable and the server's
-`--port` argument to `10000`. Render's Docker command does not expand `$PORT`,
-so if you customize the service port, update both values in `render.yaml`.
+The web page itself is public, but Ultron's API routes require the generated
+API key. The Blueprint sets `PORT` and the server port to Render's default
+`10000`.
 
-The Blueprint deliberately requires one provider key. Render treats every
-`sync: false` environment variable as an input during initial creation, so
-listing every optional cloud provider would incorrectly require credentials
-for all of them. To use another provider, install its corresponding Ultron
-inference extra in the image, change `--model` to a model that provider serves,
-and replace the secret in your own Blueprint.
+## Free-tier limits
 
-## Storage and free-instance limits
+Render's Free web service sleeps after 15 minutes without inbound traffic and
+may take about a minute to wake on the next request. It shares 750 free
+instance-hours per workspace each month. The filesystem is temporary, so
+server-side memory, settings, and tokens can be lost after a restart or sleep.
+Ultron's conversation history remains in the iPhone browser's local storage.
 
-!!! warning "Free instances do not preserve Ultron data"
-    Render's free web-service filesystem is ephemeral. Everything written to
-    `/home/openjarvis/.openjarvis` — including configuration, credentials,
-    connector tokens, local databases, and learned state — is lost whenever
-    the service restarts, spins down, or redeploys. Free instances also spin
-    down after periods without inbound traffic and are not suitable for
-    production or durable personal-assistant state.
-
-For durable state, upgrade the service to a paid instance and attach a
-persistent disk at `/home/openjarvis/.openjarvis`, or configure the relevant
-feature to use an external managed datastore. Only data below a persistent
-disk's mount path survives a restart; attaching a disk elsewhere does not
-preserve the default Ultron home.
-
-The Blueprint intentionally does not declare a disk because Render does not
-support persistent disks on free services.
+Google's Gemini API Free Tier can have request limits and may not be available
+to every account. Google says data sent through free-tier Gemini API use may
+be used to improve its products. If AI Studio asks for billing details or
+rejects free API use for your account, this setup cannot use Gemini without
+billing. Avoid adding a paid billing method if you want the deployment to
+remain free.
