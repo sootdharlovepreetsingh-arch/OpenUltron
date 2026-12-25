@@ -47,6 +47,7 @@ PRICING: Dict[str, tuple[float, float]] = {
     "gemini-3.1-pro-preview": (2.50, 15.00),
     "gemini-3.1-flash-lite-preview": (0.30, 2.50),
     "gemini-3-flash-preview": (0.50, 3.00),
+    "gemini-3.5-flash-lite": (0.30, 2.50),
     "claude-haiku-4-5-20251001": (1.00, 5.00),
     "MiniMax-M3": (0.30, 1.20),
     "MiniMax-M2.7": (0.30, 1.20),
@@ -107,6 +108,7 @@ _GOOGLE_MODELS = [
     "gemini-3.1-pro-preview",
     "gemini-3.1-flash-lite-preview",
     "gemini-3-flash-preview",
+    "gemini-3.5-flash-lite",
 ]
 _MINIMAX_MODELS = [
     "MiniMax-M3",
@@ -883,8 +885,8 @@ class CloudEngine(InferenceEngine):
     ) -> Dict[str, Any]:
         if self._google_client is None:
             raise EngineConnectionError(
-                "Google client not available — set "
-                "GEMINI_API_KEY or GOOGLE_API_KEY and install "
+                "Google client not available — set GEMINI_API_KEY or "
+                "GOOGLE_API_KEY and install "
                 "openjarvis[inference-google]"
             )
         # Build contents from messages, converting tool roles for Gemini
@@ -943,10 +945,12 @@ class CloudEngine(InferenceEngine):
 
         from google.genai import types as genai_types
 
-        config = genai_types.GenerateContentConfig(
-            temperature=temperature,
-            max_output_tokens=max_tokens,
-        )
+        config_kwargs: Dict[str, Any] = {"max_output_tokens": max_tokens}
+        # Gemini 3.5 Flash-Lite rejects sampling-temperature parameters.
+        # Other supported Gemini models keep the existing temperature setting.
+        if model != "gemini-3.5-flash-lite":
+            config_kwargs["temperature"] = temperature
+        config = genai_types.GenerateContentConfig(**config_kwargs)
         if system_text:
             config.system_instruction = system_text
 
