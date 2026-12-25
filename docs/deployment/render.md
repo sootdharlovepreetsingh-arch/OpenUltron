@@ -19,8 +19,10 @@ Studio's free API access is account-eligible and subject to its own quotas.
    Render dashboard.
 
 The web page itself is public, but Ultron's API routes require the generated
-API key. The Blueprint sets `PORT` and the server port to Render's default
-`10000`.
+API key. This deployment disables the local PC-pairing check because a hosted
+service has no PC to pair with; API calls still require the generated
+`OPENJARVIS_API_KEY`. The Blueprint sets `PORT` and the server port to Render's
+default `10000`.
 
 ## Free-tier limits
 
