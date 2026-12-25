@@ -20,6 +20,9 @@ services:
         value: gemini
       - key: ULTRON_CLOUD_MODEL
         value: gemini-3.5-flash-lite
+      # Allow only the deployed same-origin UI to use browser API routes.
+      - key: ULTRON_ALLOWED_ORIGINS
+        value: https://openjarvis-server-u786.onrender.com
 
       # Keep Render's expected public port aligned with the Dockerfile CMD.
       # Change both values together when customizing the port.
