@@ -10,6 +10,7 @@ Unpairing deletes it, which locks every phone out at once.
 
 from __future__ import annotations
 
+import os
 import secrets
 
 from ultron.core.paths import get_config_dir
@@ -63,9 +64,23 @@ def guard_middleware(app):  # noqa: ANN001, ANN201
     """ASGI guard: a request addressed to another host needs the pairing key.
 
     Covers every route (not only /v1/ultron), so `tailscale serve` exposes
-    nothing to the tailnet without the key. CORS preflights never reach here:
-    CORSMiddleware sits outside and answers them itself.
+    nothing to the tailnet without the key. Public cloud deployments can set
+    ``OPENJARVIS_CLOUD_PUBLIC=1`` to skip this local-device pairing check;
+    their API routes remain protected by ``OPENJARVIS_API_KEY``. CORS
+    preflights never reach here: CORSMiddleware sits outside and answers them
+    itself.
     """
+
+    # A Render-hosted Ultron has no local PC to pair against. Its public web
+    # UI authenticates API calls with the generated server API key instead.
+    # Keep the default pairing behavior unchanged for desktop/Tailscale use.
+    if os.environ.get("OPENJARVIS_CLOUD_PUBLIC", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }:
+        return app
 
     async def guarded(scope, receive, send):  # noqa: ANN001
         if scope["type"] in ("http", "websocket"):
