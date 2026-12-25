@@ -9,14 +9,17 @@ services:
     region: oregon
     dockerfilePath: ./deploy/docker/Dockerfile
     dockerContext: .
-    # The Dockerfile CMD starts the cloud server on Render's default web port.
-    # Use Google's Gemini API. The free Render instance has no GPU, and its
-    # filesystem is ephemeral, so keep conversation history in the client.
+    # The Dockerfile CMD starts the CloudEngine server on Render's default web
+    # port. The Ultron voice route uses Google's Gemini API directly. The free
+    # Render instance has no GPU, so conversation history stays in the client.
     healthCheckPath: /health
     autoDeploy: true
     envVars:
-      # The Dockerfile CMD selects Google's Gemini model through the cloud
-      # engine because the free Render plan has no GPU for local backends.
+      # Select Gemini for the /ultron voice route and its server-side brain.
+      - key: ULTRON_PROVIDER
+        value: gemini
+      - key: ULTRON_CLOUD_MODEL
+        value: gemini-3.5-flash-lite
 
       # Keep Render's expected public port aligned with the Dockerfile CMD.
       # Change both values together when customizing the port.
