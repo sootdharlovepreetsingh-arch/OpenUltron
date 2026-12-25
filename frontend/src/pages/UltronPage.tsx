@@ -1818,7 +1818,6 @@ export function UltronPage() {
       <div className="jv-splash" aria-hidden>
         <div className="jv-brand">U·L·T·R·O·N</div>
         <div className="jv-sub">Open Ultron · by Nitish</div>
-        <div className="jv-sub jv-url">{REPO}</div>
       </div>
 
       {onPhone() ? (
@@ -1894,9 +1893,9 @@ export function UltronPage() {
           <div className="jv-sub">
             {link === 'pc' ? 'Neural interface · online' : link === 'synced' ? 'Phone · linked to PC' : 'Phone · standalone'}
           </div>
-          <a className="jv-credit" href={`https://${REPO}`} target="_blank" rel="noopener noreferrer">
-            Open Ultron · {REPO}
-          </a>
+          
+            
+          
           {brain && (
             <div className="jv-deps" aria-label="Connections" title={healthTitle(brain)}>
               <span className={brain.ok ? 'ok' : 'bad'}>Brain: {brainName(brain)}</span>
