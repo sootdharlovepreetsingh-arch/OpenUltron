@@ -14,9 +14,9 @@ Studio's free API access is account-eligible and subject to its own quotas.
    Keep the key private.
 4. Enter the key as `GEMINI_API_KEY` when Render asks for the Blueprint secret.
 5. Apply the Blueprint and wait for `/health` to become healthy.
-6. Open the service's public URL followed by `/ultron` on your iPhone.
-7. In Ultron Settings, enter the generated `OPENJARVIS_API_KEY` from the
-   Render dashboard.
+6. Open the service's public URL on your iPhone.
+7. In **Settings → Connection**, enter the generated `OPENJARVIS_API_KEY` from
+   Render's Environment page. Then open `/ultron` for the voice interface.
 
 The web page itself is public, but Ultron's API routes require the generated
 API key. This deployment disables the local PC-pairing check because a hosted
