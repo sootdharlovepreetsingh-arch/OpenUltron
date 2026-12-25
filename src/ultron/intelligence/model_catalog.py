@@ -1138,6 +1138,21 @@ BUILTIN_MODELS: List[ModelSpec] = [
             "url": "https://ai.google.dev/gemini-api/docs/models",
         },
     ),
+    ModelSpec(
+        model_id="gemini-3.5-flash-lite",
+        name="Gemini 3.5 Flash-Lite",
+        parameter_count_b=0.0,
+        context_length=1048576,
+        supported_engines=("cloud",),
+        provider="google",
+        requires_api_key=True,
+        metadata={
+            "architecture": "proprietary",
+            "pricing_input": 0.30,
+            "pricing_output": 2.50,
+            "url": "https://docs.cloud.google.com/gemini/platform/models/gemini/3-5-flash-lite",
+        },
+    ),
     # -----------------------------------------------------------------------
     # Apple Foundation Models (on-device, AFM 3)
     #
