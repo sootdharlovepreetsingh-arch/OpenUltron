@@ -2456,11 +2456,13 @@ def _check(request: Request, json_body: bool = False) -> None:
         raise HTTPException(status_code=403, detail="Origin not allowed")
     from ultron import owner_lock, phone_link
 
-    # Off this PC: only the paired phone (Tailscale), carrying its key.
+    # Render has no local PC to pair with; API key and origin checks still apply.
+    cloud_public = os.getenv("OPENJARVIS_CLOUD_PUBLIC") == "1"
     if not phone_link.is_local(request.headers) and not phone_link.verify(
         request.headers.get(phone_link.HEADER)
     ):
-        raise HTTPException(status_code=403, detail="Host not allowed")
+        if not cloud_public:
+            raise HTTPException(status_code=403, detail="Host not allowed")
 
     owner_lock.owner_ok.set(owner_lock.verify(request.headers.get("x-ultron-owner")))
     if json_body and not request.headers.get("content-type", "").lower().startswith(
