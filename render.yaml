@@ -15,12 +15,11 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     envVars:
-      # Force the cloud engine path. The free Render plan has no GPU and the
-      # bundled local backends (Ollama/vLLM) cannot run here. The command above
-      # selects Google's Gemini model through the cloud engine.
+      # The Dockerfile CMD selects Google's Gemini model through the cloud
+      # engine because the free Render plan has no GPU for local backends.
 
-      # Keep Render's expected public port aligned with the fixed Docker
-      # command above. Change both values together when customizing the port.
+      # Keep Render's expected public port aligned with the Dockerfile CMD.
+      # Change both values together when customizing the port.
       - key: PORT
         value: "10000"
 
@@ -28,6 +27,11 @@ services:
       # to bind to a non-loopback host without an API key (check_bind_safety).
       - key: OPENJARVIS_API_KEY
         generateValue: true
+
+      # Cloud clients have no local PC pairing key. Public API routes remain
+      # protected by the generated OPENJARVIS_API_KEY above.
+      - key: OPENJARVIS_CLOUD_PUBLIC
+        value: "1"
 
       # Create a key in Google AI Studio. Render prompts for this secret when
       # the Blueprint is created; no payment method is required for the
