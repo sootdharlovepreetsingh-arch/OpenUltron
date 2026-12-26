@@ -5,6 +5,7 @@ OpenAI, Anthropic, Google, MiniMax, DeepSeek, and Atlas Cloud API backends.
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import os
@@ -996,7 +997,11 @@ class CloudEngine(InferenceEngine):
                     # Preserve thought_signature for Gemini reasoning models
                     sig = getattr(part, "thought_signature", None)
                     if sig is not None:
-                        tc_dict["thought_signature"] = sig
+                        # Keep raw bytes for Gemini replay, but return JSON-safe
+                        # base64 to callers and the trace/event serialization.
+                        tc_dict["thought_signature"] = base64.b64encode(sig).decode(
+                            "ascii"
+                        )
                         self._thought_sigs[tc_dict["id"]] = sig
                     tool_calls.append(tc_dict)
                 elif hasattr(part, "text") and part.text:
@@ -1634,7 +1639,9 @@ class CloudEngine(InferenceEngine):
                         calls.append(tool_call)
                         signature = getattr(part, "thought_signature", None)
                         if signature is not None:
-                            tool_call["thought_signature"] = signature
+                            tool_call["thought_signature"] = base64.b64encode(
+                                signature
+                            ).decode("ascii")
                             self._thought_sigs[tool_id] = signature
                 if calls:
                     yield StreamChunk(tool_calls=calls)
