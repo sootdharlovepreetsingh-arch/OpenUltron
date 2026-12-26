@@ -1015,7 +1015,7 @@ def _chat_stream(  # -> Generator[str, None, dict]
     own_browser: bool = True,
     model: str = BRAIN_MODEL,
     effort: str | None = None,
-    waits: tuple[int, ...] = (1, 2),
+    waits: tuple[int, ...] = (1, 2, 4, 8),
     local_down: bool = False,
 ):
     """Streamed completion with tools: yields text deltas, returns the full
@@ -1116,7 +1116,7 @@ def _chat_stream(  # -> Generator[str, None, dict]
             and isinstance(exc, _UNREACHABLE)
         ):
             _OMNIROUTE_DOWN_UNTIL = time.monotonic() + 30.0
-        if not local_down:
+        if not local_down and not _env_disabled("OPENJARVIS_CLOUD_PUBLIC"):
             _say_route("local", f"cloud failed ({exc}); {LOCAL_MODEL} without tools")
             try:
                 return (yield from _local_stream(messages))
