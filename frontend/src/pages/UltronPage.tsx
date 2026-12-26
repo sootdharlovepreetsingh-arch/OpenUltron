@@ -2638,7 +2638,11 @@ function healthTitle(h: { mode: string; omniroute: { status: string }; ollama: {
         ? 'No brain: start Ollama with a model pulled, or add a free AI key.'
         : `Mode: ${modeName(h.mode)}.`,
   ];
-  if (h.ollama.status === 'down') parts.push('Ollama is not running: the offline model cannot answer.');
+  if (h.ollama.status === 'down' && h.mode === 'cloud') {
+    parts.push('Ollama is not installed on this cloud server; cloud AI handles replies.');
+  } else if (h.ollama.status === 'down') {
+    parts.push('Ollama is not running: the offline model cannot answer.');
+  }
   if (h.ollama.status === 'empty') parts.push('Ollama is running but has no models: run ollama pull.');
   if (h.omniroute.status === 'down') parts.push('OmniRoute is not answering: the cloud cannot answer through it.');
   if (h.mic.status === 'problem') parts.push('The microphone reported a problem: see desktop.log.');
