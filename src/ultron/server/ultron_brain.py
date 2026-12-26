@@ -1051,8 +1051,8 @@ def _chat_stream(  # -> Generator[str, None, dict]
             url,
             json=body,
             headers=headers,
-            # a stalled or down model server hands over sooner
-            timeout=httpx.Timeout(60, connect=2.0, read=20),
+            # Hosted models may take time to send their first token after a cold start
+            timeout=httpx.Timeout(60, connect=2.0, read=60),
         ) as r:
             try:
                 r.raise_for_status()
