@@ -1198,6 +1198,11 @@ async def list_models(request: Request) -> ModelListResponse:
     # picker lands on whatever the engine happens to list first (e.g. a 1B
     # model) instead of [intelligence] default_model.
     active_model = getattr(request.app.state, "model", "")
+    # Hosted web clients cannot use the desktop-only local API-key flow for
+    # direct-cloud models. Expose the configured active model when the engine
+    # advertises it, so the browser can select the server-backed provider.
+    if active_model and active_model in known_models and active_model not in model_ids:
+        model_ids.insert(0, active_model)
     if active_model and active_model in model_ids:
         model_ids = [active_model] + [m for m in model_ids if m != active_model]
 
