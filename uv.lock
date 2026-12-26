@@ -4866,7 +4866,7 @@ scheduler = [
 security-signing = [
     { name = "cryptography" },
 ]
-server = [
+server = [{ name = "edge-tts" },
     { name = "fastapi" },
     { name = "pydantic" },
     { name = "python-multipart" },
@@ -4932,7 +4932,7 @@ requires-dist = [
     { name = "docker", marker = "extra == 'mining-pearl-vllm'", specifier = ">=7.0" },
     { name = "docker", marker = "extra == 'sandbox-docker'", specifier = ">=7.0" },
     { name = "dspy", marker = "extra == 'learning-dspy'", specifier = ">=3.5.0" },
-    { name = "edge-tts", marker = "extra == 'ultron-desktop'", specifier = ">=7.0" },
+    { name = "edge-tts", marker = "extra == 'server'", specifier = ">=7.0" }, { name = "edge-tts", marker = "extra == 'ultron-desktop'", specifier = ">=7.0" },
     { name = "faiss-cpu", marker = "extra == 'memory-faiss'", specifier = ">=1.7" },
     { name = "fastapi", marker = "extra == 'desktop'", specifier = ">=0.110" },
     { name = "fastapi", marker = "extra == 'server'", specifier = ">=0.110" },
