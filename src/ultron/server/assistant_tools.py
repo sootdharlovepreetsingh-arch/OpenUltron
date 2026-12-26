@@ -380,9 +380,18 @@ def _warm_vision() -> None:
 
 def start() -> None:
     threading.Thread(target=_scheduler, name="ultron-scheduler", daemon=True).start()
-    threading.Thread(
-        target=_warm_vision, name="ultron-warm-vision", daemon=True
-    ).start()
+    cloud_public = os.environ.get("OPENJARVIS_CLOUD_PUBLIC", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+    if cloud_public:
+        logger.info("Skipping local Ollama preload on public cloud service")
+    else:
+        threading.Thread(
+            target=_warm_vision, name="ultron-warm-vision", daemon=True
+        ).start()
 
 
 # -- calendar ---------------------------------------------------------------------
