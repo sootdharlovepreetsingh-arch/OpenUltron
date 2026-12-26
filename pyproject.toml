@@ -94,47 +94,16 @@ memory-colbert = [
 ]
 memory-pdf = ["pdfplumber>=0.10"]
 memory-bm25 = ["rank-bm25>=0.2.2"]
-server = ["edge-tts>=7.0",
+server = [
+    "edge-tts>=7.0",
     "fastapi>=0.110",
-    "uvicorn>=0.30",
+    "numpy>=1.24",
     "pydantic>=2.0",
     "python-multipart>=0.0.9",
-]
-desktop = [
-    "fastapi>=0.110",
+    "scipy>=1.10",
+    "soundfile>=0.12",
     "uvicorn>=0.30",
-    "pydantic>=2.0",
-    "python-multipart>=0.0.9",
-    "faster-whisper>=1.0",
-    # faster-whisper 1.2.1 passes metadata_errors to av.open(), which PyAV 19 removed (#1077).
-    "av>=11,<19",
-    # 1.24+ dropped macOS x86_64 wheels (arm64-only from 1.24.0 on), leaving
-    # Intel Macs with no installable wheel; 1.23.2 is the last universal one.
-    "onnxruntime<1.24; sys_platform == 'darwin' and platform_machine == 'x86_64'",
-    "numpy>=1.24",
-    "sounddevice>=0.5",
-    "soundfile>=0.12",
 ]
-# Local neural TTS. Kokoro pulls spacy/misaki for G2P; espeak-ng must also be
-# present on PATH (brew install espeak-ng) for out-of-dictionary words.
-voice = [
-    "kokoro>=0.9",
-    "soundfile>=0.12",
-    "sounddevice>=0.5",  # play_wav / record_until_silence in speech/voice_io.py
-    "numpy>=1.24",
-]
-openhands = ["openhands-sdk>=1.0; python_version >= '3.12'"]
-# Apple Foundation Models (on-device AFM 3). Needs an Apple Silicon Mac on
-# macOS 26+ with Apple Intelligence enabled. The SDK compiles Swift bindings
-# at install time, so a full Xcode is required -- Command Line Tools alone
-# fail:
-#   DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
-#       uv pip install -e '.[afm]'
-# 0.2.1 is the floor: it added SystemLanguageModel.context_size and
-# token_count, which the engine uses for token accounting.
-afm = ["apple-fm-sdk>=0.2.1; sys_platform == 'darwin'"]
-gpu-metrics = ["pynvml>=12.0"]
-energy-amd = ["amdsmi>=6.1"]
 # `zeus-ml[apple]` was the previous spelling and never worked: zeus-ml has no
 # `apple` extra, and its `zeus.device.soc` package (which wraps this library)
 # landed on master after the last zeus release, so no published zeus-ml
