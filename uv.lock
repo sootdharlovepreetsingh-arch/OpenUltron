@@ -4866,10 +4866,14 @@ scheduler = [
 security-signing = [
     { name = "cryptography" },
 ]
-server = [{ name = "edge-tts" },
+server = [
+    { name = "edge-tts" },
     { name = "fastapi" },
+    { name = "numpy" },
     { name = "pydantic" },
     { name = "python-multipart" },
+    { name = "scipy" },
+    { name = "soundfile" },
     { name = "uvicorn" },
 ]
 speech = [
@@ -4965,7 +4969,7 @@ requires-dist = [
     { name = "mlx-lm", marker = "sys_platform == 'darwin' and extra == 'inference-mlx'", specifier = ">=0.31.1" },
     { name = "multidict", specifier = ">=6.9.1" },
     { name = "numpy", marker = "extra == 'desktop'", specifier = ">=1.24" },
-    { name = "numpy", marker = "extra == 'memory-faiss'", specifier = ">=1.24" },
+    { name = "numpy", marker = "extra == 'memory-faiss'", specifier = ">=1.24" }, { name = "numpy", marker = "extra == 'server'", specifier = ">=1.24" },
     { name = "numpy", marker = "extra == 'speech'", specifier = ">=1.24" },
     { name = "numpy", marker = "extra == 'voice'", specifier = ">=1.24" },
     { name = "nvidia-ml-py", specifier = ">=12.560.30" },
@@ -5009,13 +5013,13 @@ requires-dist = [
     { name = "rich", specifier = ">=13" },
     { name = "rocketchat-api", marker = "extra == 'channel-rocketchat'", specifier = ">=1.30" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.4" },
-    { name = "sentence-transformers", marker = "extra == 'memory-faiss'", specifier = ">=2.2" },
+    { name = "sentence-transformers", marker = "extra == 'memory-faiss'", specifier = ">=2.2" }, { name = "scipy", marker = "extra == 'server'", specifier = ">=1.10" },
     { name = "slack-sdk", marker = "extra == 'channel-slack'", specifier = ">=3.27" },
     { name = "slixmpp", marker = "extra == 'channel-xmpp'", specifier = ">=1.8" },
     { name = "sounddevice", marker = "extra == 'desktop'", specifier = ">=0.5" },
     { name = "sounddevice", marker = "extra == 'speech'", specifier = ">=0.5" },
     { name = "sounddevice", marker = "extra == 'voice'", specifier = ">=0.5" },
-    { name = "soundfile", marker = "extra == 'desktop'", specifier = ">=0.12" },
+    { name = "soundfile", marker = "extra == 'desktop'", specifier = ">=0.12" }, { name = "soundfile", marker = "extra == 'server'", specifier = ">=0.12" },
     { name = "soundfile", marker = "extra == 'speech'", specifier = ">=0.12" },
     { name = "soundfile", marker = "extra == 'voice'", specifier = ">=0.12" },
     { name = "tavily-python", marker = "extra == 'tools-search'", specifier = ">=0.3" },
