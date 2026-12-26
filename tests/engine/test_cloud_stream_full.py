@@ -3,6 +3,7 @@ and _prepare_anthropic_messages."""
 
 from __future__ import annotations
 
+import json
 import sys
 from types import ModuleType, SimpleNamespace
 from typing import Any, List
@@ -519,7 +520,8 @@ async def test_stream_full_google_preserves_tool_calls(monkeypatch: pytest.Monke
         "name": "get_weather",
         "arguments": '{"city": "Berlin"}',
     }
-    assert tool_call["thought_signature"] == b"sig"
+    assert tool_call["thought_signature"] == "c2ln"
+    json.dumps(tool_call)
     assert engine._thought_sigs[tool_call["id"]] == b"sig"
     assert result[-1].finish_reason == "tool_calls"
     config = client.models.generate_content_stream.call_args.kwargs["config"]
@@ -806,3 +808,35 @@ async def test_stream_full_routes_to_openai():
     mock_client.chat.completions.create.assert_called_once()
     assert result[0].content == "hi"
     assert result[1].finish_reason == "stop"
+
+
+def test_generate_google_binary_signature_is_json_safe(monkeypatch):
+    """Tool call output must survive trace persistence; replay keeps bytes."""
+    signature = b"\x00\xff\x80"
+    part = SimpleNamespace(
+        function_call=SimpleNamespace(name="calculator", args={"expr": "17*23"}),
+        text=None,
+        thought_signature=signature,
+    )
+    client = MagicMock()
+    client.models.generate_content.return_value = SimpleNamespace(
+        candidates=[SimpleNamespace(content=SimpleNamespace(parts=[part]))],
+        text="",
+        usage_metadata=None,
+    )
+    engine = _make_cloud_engine(google_client=client)
+    engine._thought_sigs = {}
+    for name, module in _google_types_modules().items():
+        monkeypatch.setitem(sys.modules, name, module)
+    result = engine.generate([Message(role=Role.USER, content="17*23")],
+                             model="gemini-3.5-flash-lite")
+    call = result["tool_calls"][0]
+    assert call["thought_signature"] == "AP+A"
+    assert engine._thought_sigs[call["id"]] == signature
+    json.dumps(result)
+    engine.generate([Message(role=Role.ASSISTANT, tool_calls=[ToolCall(
+        id=call["id"], name=call["name"], arguments=call["arguments"],
+    )]), Message(role=Role.TOOL, content="391", name="calculator",
+                 tool_call_id=call["id"])], model="gemini-3.5-flash-lite")
+    sent = client.models.generate_content.call_args.kwargs["contents"]
+    assert sent[0]["parts"][0]["thought_signature"] == signature

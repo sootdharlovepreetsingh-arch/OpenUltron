@@ -18,7 +18,11 @@ services:
       # Select Gemini for the /ultron voice route and its server-side brain.
       - key: ULTRON_PROVIDER
         value: gemini
+      # Keep the generic combo alias distinct from the explicit model so
+      # the direct provider does not replace Flash-Lite with another default.
       - key: ULTRON_CLOUD_MODEL
+        value: ultron-free
+      - key: ULTRON_BRAIN_MODEL
         value: gemini-3.5-flash-lite
       # Allow only the deployed same-origin UI to use browser API routes.
       - key: ULTRON_ALLOWED_ORIGINS
