@@ -810,7 +810,8 @@ async def test_stream_full_routes_to_openai():
     assert result[1].finish_reason == "stop"
 
 
-def test_generate_google_binary_signature_is_json_safe(monkeypatch):
+@pytest.mark.parametrize("model", ["gemini-3.5-flash-lite", "gemini-helium"])
+def test_generate_google_binary_signature_is_json_safe(monkeypatch, model):
     """Tool call output must survive trace persistence; replay keeps bytes."""
     signature = b"\x00\xff\x80"
     part = SimpleNamespace(
@@ -829,7 +830,7 @@ def test_generate_google_binary_signature_is_json_safe(monkeypatch):
     for name, module in _google_types_modules().items():
         monkeypatch.setitem(sys.modules, name, module)
     result = engine.generate([Message(role=Role.USER, content="17*23")],
-                             model="gemini-3.5-flash-lite")
+                             model=model)
     call = result["tool_calls"][0]
     assert call["thought_signature"] == "AP+A"
     assert engine._thought_sigs[call["id"]] == signature
@@ -837,6 +838,9 @@ def test_generate_google_binary_signature_is_json_safe(monkeypatch):
     engine.generate([Message(role=Role.ASSISTANT, tool_calls=[ToolCall(
         id=call["id"], name=call["name"], arguments=call["arguments"],
     )]), Message(role=Role.TOOL, content="391", name="calculator",
-                 tool_call_id=call["id"])], model="gemini-3.5-flash-lite")
+                 tool_call_id=call["id"])], model=model)
     sent = client.models.generate_content.call_args.kwargs["contents"]
     assert sent[0]["parts"][0]["thought_signature"] == signature
+
+    config = client.models.generate_content.call_args.kwargs["config"]
+    assert not hasattr(config, "temperature")
