@@ -1362,8 +1362,13 @@ function deformPoint(p) {
 
 
 // ------------------------------------------------------------------------------------------------ the Ultron window
-const OK_PARENT = (o) => { try { const u = new URL(o); return ['localhost', '127.0.0.1', 'tauri.localhost'].includes(u.hostname) && u.port === location.port; } catch { return false; } };
-addEventListener('message', (e) => { if (OK_PARENT(e.origin) && e.data?.state) setState(e.data.state, 'ultron'); });
+const OK_PARENT = (o) => { try {
+  const u = new URL(o), own = new URL(location.href);
+  if (u.origin === own.origin) return true;
+  const local = ['localhost', '127.0.0.1', 'tauri.localhost'];
+  return local.includes(own.hostname) && local.includes(u.hostname) && u.port === own.port;
+} catch { return false; } };
+addEventListener('message', (e) => { if (e.source === parent && OK_PARENT(e.origin) && e.data?.state) setState(e.data.state, 'ultron'); });
 
 // ------------------------------------------------------------------------------------------------ sizing & loop
 function fit() {
@@ -1377,7 +1382,7 @@ function fit() {
 addEventListener('resize', fit);
 fit();
 
-const FRAME_MS = /Android/.test(navigator.userAgent) ? 31 : 15.5;  // phones: 30, to spare the battery
+const FRAME_MS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ? 31 : 15.5;  // phones: 30, to spare the battery
 let last = performance.now(), drawn = 0;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -1398,8 +1403,10 @@ window.Sentinel = {
 // without the head the bare core is a blinding white glow: stay dark until it is there
 loadDefaultBust().finally(() => {
   const stage = document.getElementById('stage');
-  stage.addEventListener('transitionend', () => parent.postMessage({ ready: true }, '*'), { once: true });   // the Ultron window shows it now
+  // A hidden/paused frame or reduced-motion setting may skip transitionend.
+  // Show the avatar only after its scene exists, without depending on that event.
   stage.style.opacity = 1;
+  parent.postMessage({ ready: true }, '*');
 });
 </script>
 </body>
