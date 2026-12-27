@@ -141,3 +141,69 @@ class TestApiDocsAreGated:
         app = _make_app("oj_sk_test123")
         with TestClient(app) as c:
             assert c.get("/health").status_code == 200
+
+
+class TestPersistentBrowserPairing:
+    @pytest.fixture
+    def paired_app(self, monkeypatch):
+        monkeypatch.setenv("OPENJARVIS_CLOUD_PUBLIC", "1")
+        monkeypatch.setenv("ULTRON_ALLOWED_ORIGINS", "https://ultron.example")
+        app = _make_app("test-owner-key")
+        @app.post("/api/action")
+        async def action():
+            return {"ok": True}
+        return app
+
+    def test_pair_once_then_stays_authenticated_after_restart(self, paired_app, monkeypatch):
+        from ultron.server.auth_middleware import _SESSION_COOKIE
+
+        c = TestClient(paired_app, base_url="https://ultron.example")
+        assert c.get("/v1/models").status_code == 401
+        assert c.get("/api/pair").status_code == 200
+        assert c.post("/api/pair/create").status_code == 401
+        issue = c.post("/api/pair/create", headers={"Authorization": "Bearer test-owner-key"})
+        assert issue.status_code == 200
+        token = issue.json()["token"]
+        assert c.post("/api/pair/redeem", json={"token": token},
+                      headers={"Origin": "https://foreign.example"}).status_code == 403
+        redeem = c.post("/api/pair/redeem", json={"token": token},
+                        headers={"Origin": "https://ultron.example"})
+        assert redeem.status_code == 200
+        attrs = redeem.headers["set-cookie"].lower()
+        assert all(s in attrs for s in ["httponly", "secure", "samesite=strict", "path=/", "max-age="])
+        assert "test-owner-key" not in attrs
+        assert c.get("/v1/models").status_code == 200
+        assert c.post("/api/pair/redeem", json={"token": token},
+                      headers={"Origin": "https://ultron.example"}).status_code == 401
+        assert c.post("/api/action", headers={"Origin": "https://ultron.example"}).status_code == 200
+        assert c.post("/api/action", headers={"Origin": "https://foreign.example"}).status_code == 401
+        assert c.post("/api/action").status_code == 401
+        assert c.get("/v1/models", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 401
+        assert c.post("/api/pair/create").status_code == 401  # no further pairing via cookie
+        session = c.cookies.get(_SESSION_COOKIE)
+        other = TestClient(_make_app("test-owner-key"), base_url="https://ultron.example")
+        other.cookies.set(_SESSION_COOKIE, session)
+        assert other.get("/v1/models").status_code == 200
+        rotated = TestClient(_make_app("new-owner-key"), base_url="https://ultron.example")
+        rotated.cookies.set(_SESSION_COOKIE, session)
+        assert rotated.get("/v1/models").status_code == 401
+        exit_response = c.post("/api/pair/logout", headers={"Origin": "https://ultron.example"})
+        assert exit_response.status_code == 200
+        assert c.get("/v1/models").status_code == 401
+
+    def test_pairing_disabled_without_configured_https_origin(self, monkeypatch):
+        monkeypatch.setenv("OPENJARVIS_CLOUD_PUBLIC", "1")
+        monkeypatch.setenv("ULTRON_ALLOWED_ORIGINS", "https://ultron.example")
+        c = TestClient(_make_app("test-owner-key"), base_url="https://wrong.example")
+        assert c.get("/api/pair").status_code == 404
+        assert c.post("/api/pair/create", headers={"Authorization": "Bearer test-owner-key"}).status_code == 404
+
+    def test_cookie_tampering_and_expiry(self, monkeypatch):
+        from ultron.server.auth_middleware import _new_session, _session_valid
+        token = _new_session("test-owner-key")
+        assert _session_valid(token, "test-owner-key")
+        replacement = "0" if token[-1] != "0" else "1"
+        assert not _session_valid(token[:-1] + replacement, "test-owner-key")
+        assert not _session_valid(token, "different-key")
+        monkeypatch.setattr("ultron.server.auth_middleware.time.time", lambda: 10**12)
+        assert not _session_valid(token, "test-owner-key")
