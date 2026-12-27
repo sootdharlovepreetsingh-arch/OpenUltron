@@ -56,6 +56,29 @@ def create_security_middleware() -> Any:
                 "default-src 'self' 'unsafe-inline' 'unsafe-eval'; "
                 "media-src 'self' blob:"
             )
+            # The avatar is a deliberately sandboxed, inert display iframe.
+            # Its pinned Three.js modules and head mesh are served by one
+            # CDN. Do not weaken framing or CSP for the rest of the app.
+            if request.url.path == "/sentinel/index.html" and response.status_code == 200:
+                ancestors = "'self'"
+                # The local desktop HUD intentionally uses alternate loopback
+                # hosts for process isolation. Hosted clients use same origin.
+                if request.url.hostname in ("localhost", "127.0.0.1"):
+                    ancestors += " http://localhost:* http://127.0.0.1:*"
+                    del response.headers["X-Frame-Options"]
+                else:
+                    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+                response.headers["Content-Security-Policy"] = (
+                    "default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; "
+                    "connect-src https://cdn.jsdelivr.net; style-src 'unsafe-inline'; "
+                    "img-src data: blob: https://cdn.jsdelivr.net; "
+                    "base-uri 'none'; form-action 'none'; sandbox allow-scripts; "
+                    f"frame-ancestors {ancestors}"
+                )
+                response.headers["Permissions-Policy"] = (
+                    "camera=(), microphone=(), geolocation=()"
+                )
+                response.headers["Referrer-Policy"] = "no-referrer"
             return response
 
     return SecurityHeadersMiddleware
