@@ -168,3 +168,22 @@ def test_chat_stream_omits_temperature_for_openai(monkeypatch):
     list(b._chat_stream([{"role": "user", "content": "hi"}], own_browser=False))
     assert "temperature" not in seen["body"]
     assert "reasoning_effort" not in seen["body"]
+
+
+def test_helium_voice_uses_low_effort_and_keeps_free_fallback(monkeypatch):
+    _direct_env(monkeypatch, "gemini", "GEMINI_API_KEY")
+    monkeypatch.setenv("ULTRON_GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite")
+    assert b._endpoint("ultron-free")[2] == "gemini-3.5-flash-lite"
+    seen = {}
+
+    def fake_stream(method, url, **kwargs):
+        seen.update(kwargs["json"])
+        return _StreamResp()
+
+    monkeypatch.setattr(b.httpx, "stream", fake_stream)
+    list(b._chat_stream([{"role": "user", "content": "hello"}],
+                        own_browser=False, model="gemini-helium"))
+    assert seen["model"] == "gemini-helium"
+    assert seen["reasoning_effort"] == "low"
+    assert seen["max_tokens"] >= 4096
+    assert "temperature" not in seen

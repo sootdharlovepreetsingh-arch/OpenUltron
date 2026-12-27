@@ -106,7 +106,11 @@ def _endpoint(model: str) -> tuple[str, dict[str, str], str]:
         CLOUD_MODEL,
         "ultron-free",
     ):  # OmniRoute's combo name means nothing to a provider
-        model = default
+        model = (
+            os.environ.get("ULTRON_GEMINI_FALLBACK_MODEL") or default
+            if name == "gemini"
+            else default
+        )
     elif name == "nvidia" and model.startswith("nvidia/") and model.count("/") >= 2:
         model = model.removeprefix("nvidia/")
     return f"{base}/chat/completions", {"Authorization": f"Bearer {key}"}, model
@@ -1038,12 +1042,19 @@ def _chat_stream(  # -> Generator[str, None, dict]
         "stream": True,
         "tools": _tools(own_browser),
     }
-    if not _accepts_reasoning_effort(url, headers):
+    if "generativelanguage.googleapis.com" in url and model_id == "gemini-helium":
+        # Helium defaults to high thinking; voice needs short first-token latency.
+        body["reasoning_effort"] = effort or "low"
+        body["max_tokens"] = 4096
+        body.pop("temperature", None)
+    elif not _accepts_reasoning_effort(url, headers):
         # a provider directly: some reject reasoning_effort
         body.pop("reasoning_effort")
         # OpenAI's GPT-6 and Claude's new models refuse a temperature
-        if "api.openai.com" in url or "api.anthropic.com" in url:
-            body.pop("temperature")
+        if ("api.openai.com" in url or "api.anthropic.com" in url
+                or ("generativelanguage.googleapis.com" in url
+                    and model_id == "gemini-3.5-flash-lite")):
+            body.pop("temperature", None)
     content, calls, t = "", {}, time.time()
     try:
         with httpx.stream(
