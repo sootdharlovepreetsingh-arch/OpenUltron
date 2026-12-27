@@ -645,8 +645,12 @@ export function UltronPage() {
   const [headReady, setHeadReady] = useState(false);
   const [orbRun, setOrbRun] = useState(0); // counts new starts after the graphics were lost
   const headKept = useRef(false);
-  headKept.current = look === 'humanoid' || (onPhone() && headKept.current);
-  const shown = onPhone() ? shownLook(look, headReady, vision) : look;
+  // Hosted browsers (including iPhone Safari) cannot reach the local desktop's
+  // alternate loopback host. Keep the orb visible until the sandboxed avatar is ready.
+  const hostedAvatar = !['localhost', '127.0.0.1', 'tauri.localhost'].includes(location.hostname);
+  const waitForAvatar = onPhone() || hostedAvatar;
+  headKept.current = look === 'humanoid' || (waitForAvatar && headKept.current);
+  const shown = waitForAvatar ? shownLook(look, headReady, vision) : look;
   const lookRef = useRef<Look>('orb');
   lookRef.current = shown;
   const setLook = (v: Look) => {
@@ -659,8 +663,9 @@ export function UltronPage() {
   // It runs from the other local host name, so the browser gives it its own process: its heavy start-up
   // and rendering never stall this window.
   const humanoidRef = useRef<HTMLIFrameElement>(null);
-  // Phone: same origin is fine (the sandbox already gives the frame an opaque origin).
-  const humanoidOrigin = onPhone() ? '' : `${location.protocol}//${location.hostname === 'localhost' ? '127.0.0.1' : 'localhost'}:${location.port}`;
+  // Hosted web and phone: same origin is safe because the frame has an opaque origin.
+  // Preserve the alternate loopback origin only for desktop development.
+  const humanoidOrigin = waitForAvatar ? '' : `${location.protocol}//${location.hostname === 'localhost' ? '127.0.0.1' : 'localhost'}${location.port ? ':' + location.port : ''}`;
   useEffect(() => {
     const seen = (e: MessageEvent) => {
       if (typeof e.data?.ready === 'boolean' && e.source && e.source === humanoidRef.current?.contentWindow) setHeadReady(e.data.ready);
