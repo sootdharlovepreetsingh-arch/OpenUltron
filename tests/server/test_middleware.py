@@ -138,3 +138,53 @@ class TestSpeechHeaders:
         policy = SECURITY_HEADERS["Permissions-Policy"]
         assert "camera=()" in policy
         assert "geolocation=()" in policy
+
+
+class TestSentinelHeaders:
+    """Allow the sandboxed hosted avatar, but keep all other routes hardened."""
+
+    def test_sentinel_page_allows_only_own_frame_and_pinned_cdn(self):
+        import pytest
+        fastapi = pytest.importorskip("fastapi")
+        from fastapi.testclient import TestClient
+        from starlette.responses import HTMLResponse
+
+        app = fastapi.FastAPI()
+        app.add_middleware(create_security_middleware())
+
+        @app.get("/{path:path}")
+        def page(path: str):
+            return HTMLResponse("<html></html>")
+
+        client = TestClient(app, base_url="https://ultron.example")
+        avatar = client.get("/sentinel/index.html")
+        assert avatar.status_code == 200
+        assert avatar.headers["X-Frame-Options"] == "SAMEORIGIN"
+        csp = avatar.headers["Content-Security-Policy"]
+        assert "frame-ancestors 'self'" in csp
+        assert "sandbox allow-scripts" in csp
+        assert "allow-same-origin" not in csp
+        assert "connect-src https://cdn.jsdelivr.net" in csp
+        assert "script-src 'unsafe-inline' https://cdn.jsdelivr.net" in csp
+        assert "http://localhost" not in csp
+        for path in ("/", "/api/test", "/sentinel/other.html"):
+            response = client.get(path)
+            assert response.headers["X-Frame-Options"] == "DENY"
+            assert response.headers["Content-Security-Policy"] == SECURITY_HEADERS["Content-Security-Policy"]
+
+    def test_sentinel_local_loopback_alternate_parent_is_allowed(self):
+        import pytest
+        fastapi = pytest.importorskip("fastapi")
+        from fastapi.testclient import TestClient
+        from starlette.responses import HTMLResponse
+
+        app = fastapi.FastAPI()
+        app.add_middleware(create_security_middleware())
+
+        @app.get("/sentinel/index.html")
+        def page():
+            return HTMLResponse("<html></html>")
+
+        response = TestClient(app, base_url="http://127.0.0.1:8000").get("/sentinel/index.html")
+        assert "X-Frame-Options" not in response.headers
+        assert "frame-ancestors 'self' http://localhost:* http://127.0.0.1:*" in response.headers["Content-Security-Policy"]
